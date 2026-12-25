@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Veyra Signal Lab — короткая интерактивная тренировка внимательности к подозрительным сообщениям." />
+    <meta name="theme-color" content="#f6f7fb" />
+    <title>Veyra Signal Lab — практика безопасности</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body data-page="practice">
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Основная навигация">
+        <a class="brand" href="index.html" aria-label="Veyra — на главную"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M18 3.5 31 8v9.7c0 8.1-5.5 13.1-13 15.8C10.5 30.8 5 25.8 5 17.7V8l13-4.5Z" fill="currentColor" /><path d="m11.5 17.7 4.1 4.1 9-9" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span><span class="brand-name">veyra<span>.</span></span></a>
+        <p class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</p>
+        <nav class="main-nav" aria-label="Разделы сайта">
+          <a class="nav-link" data-page-link="home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg><span>Обзор</span></a>
+          <a class="nav-link" data-page-link="checklist" href="checklist.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5h11M8 12h11M8 18.5h11" /><path d="m3.5 5.5 1.2 1.2 2-2.4M3.5 12l1.2 1.2 2-2.4M3.5 18.5l1.2 1.2 2-2.4" /></svg><span>Мой чек-лист</span><span class="nav-count" id="nav-count">0/5</span></a>
+          <a class="nav-link" data-page-link="insights" href="insights.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V4.5M4 19.5h16M8 16v-4M12 16V7M16 16v-6M20 16V4.5" /></svg><span>Разборы угроз</span></a>
+          <a class="nav-link" data-page-link="practice" href="practice.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.9L12 3.5Z" /></svg><span>Signal Lab</span></a>
+          <a class="nav-link" data-page-link="actions" href="actions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.9c0 5-3.4 8.1-8 9.8-4.6-1.7-8-4.8-8-9.8V6l8-3Z" /><path d="M12 8v4m0 4h.01" /></svg><span>Планы действий</span></a>
+          <a class="nav-link" data-page-link="news" href="news.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5zM8 8h8M8 11.5h8M8 15h5" /><path d="M3 7v11a2 2 0 0 0 2 2" /></svg><span>Новости</span></a>
+          <a class="nav-link" data-page-link="assistant" href="assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 4v-15Z" /><path d="M8 9.5h8M8 13h5" /></svg><span>ИИ-ассистент</span><span class="nav-soon">Скоро</span></a>
+        </nav>
+        <div class="sidebar-bottom"><div class="privacy-card"><span class="privacy-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2" /></svg></span><strong>Ваши данные — ваши</strong><p>Не просим пароли и не отправляем отметки на сервер.</p></div><div class="profile"><span class="avatar" aria-hidden="true">V</span><span class="profile-copy"><strong>Ваш профиль</strong><small>Личная безопасность</small></span><span class="profile-menu" aria-hidden="true">···</span></div></div>
+      </aside>
+      <main class="main-content">
+        <header class="topbar"><div class="breadcrumb"><a href="index.html">Veyra</a><span class="breadcrumb-separator">/</span><strong>Signal Lab</strong></div><div class="topbar-right"><span class="today-label" id="today-label"></span><span class="status-pill"><span class="status-dot"></span> Всё проходит локально</span></div></header>
+        <div class="page-content practice-page">
+          <section class="practice-intro"><div><p class="eyebrow"><span class="eyebrow-line"></span> VEYRA SIGNAL LAB · ТРЕНИРУЙТЕ ВНИМАНИЕ</p><h1>Пауза — тоже <span class="heading-dot">защита.</span></h1><p class="welcome-subtitle">Три короткие ситуации помогут заметить сигналы обмана и выбрать безопасный следующий шаг.</p></div><div class="lab-stamp" aria-label="Учебный режим"><span class="lab-stamp-star">✳</span><span>УЧЕБНЫЙ<br />РЕЖИМ</span></div></section>
+          <section class="practice-shell" data-practice aria-labelledby="practice-title">
+            <div class="practice-top"><div><span class="section-kicker">МИНИ-ТРЕНИРОВКА</span><span class="practice-progress-label" id="practice-progress-label">СИТУАЦИЯ 1 ИЗ 3</span></div><div class="practice-progress-track" role="progressbar" id="practice-progress" aria-label="Прогресс тренировки" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><span id="practice-progress-fill"></span></div></div>
+            <div id="practice-question">
+              <div class="scenario-label"><span class="scenario-dot"></span><span id="practice-category">СООБЩЕНИЕ · ДОСТАВКА</span><span class="scenario-fiction">Вымышленный пример</span></div>
+              <h2 id="practice-title" tabindex="-1">Сначала прочитайте сообщение</h2>
+              <div class="mock-message" aria-label="Учебное сообщение">
+                <div class="mock-sender"><span class="mock-avatar" aria-hidden="true">P</span><span><strong id="practice-sender"></strong><small id="practice-channel"></small></span><span class="mock-time">СЕЙЧАС</span></div>
+                <div class="mock-subject" id="practice-subject"></div>
+                <p class="mock-copy" id="practice-message"></p>
+                <div class="mock-address" id="practice-detail"></div>
+              </div>
+              <fieldset class="answer-fieldset"><legend>Какой следующий шаг будет безопаснее?</legend><div class="answer-list" id="practice-options"></div></fieldset>
+              <div class="practice-feedback" id="practice-feedback" role="status" aria-live="polite" hidden><span class="feedback-mark" id="practice-feedback-mark" aria-hidden="true"></span><div><strong id="practice-feedback-title"></strong><p id="practice-feedback-copy"></p></div></div>
+              <div class="practice-actions"><span class="practice-privacy">Ответы не отправляются и не привязаны к аккаунту.</span><button class="primary-button" id="practice-submit" type="button" disabled>Проверить ответ <span aria-hidden="true">→</span></button><button class="primary-button" id="practice-next" type="button" hidden>Следующая ситуация <span aria-hidden="true">→</span></button></div>
+            </div>
+            <div class="practice-results" id="practice-results" aria-live="polite" hidden><span class="result-orbit" aria-hidden="true">✦</span><span class="section-kicker">ТРЕНИРОВКА ЗАВЕРШЕНА</span><h2 id="practice-result-score"></h2><p id="practice-result-copy"></p><span class="best-score" id="practice-best-score"></span><button class="primary-button" id="practice-restart" type="button">Пройти ещё раз <span aria-hidden="true">↻</span></button></div>
+          </section>
+          <section class="lab-note"><span class="lab-note-icon" aria-hidden="true">i</span><p><strong>Тренажёр — это безопасная симуляция.</strong> Все имена и сообщения вымышлены. Не открывайте реальные неожиданные ссылки и не сообщайте никому коды подтверждения.</p></section>
+          <section class="destination-section"><div class="heading-overline"><span class="tiny-star">✳</span> ЗАКРЕПИТЕ ПОЛЕЗНУЮ ПРИВЫЧКУ</div><div class="practice-next-links"><a class="destination-card" href="insights.html"><span class="destination-icon destination-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V4.5M4 19.5h16M8 16v-4M12 16V7M16 16v-6M20 16V4.5" /></svg></span><span><strong>Разобраться подробнее</strong><small>Откройте учебные разборы угроз.</small></span><span class="destination-arrow" aria-hidden="true">↗</span></a><a class="destination-card" href="checklist.html"><span class="destination-icon destination-icon-purple"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5h11M8 12h11M8 18.5h11" /><path d="m3.5 5.5 1.2 1.2 2-2.4" /></svg></span><span><strong>Проверить свою защиту</strong><small>Пройдите личный чек-лист Veyra.</small></span><span class="destination-arrow" aria-hidden="true">↗</span></a></div></section>
+          <footer class="page-footer"><a class="footer-brand" href="index.html">veyra<span>.</span></a><span>Понятная безопасность — для каждого.</span><span>© 2026 Veyra</span></footer>
+        </div>
+      </main>
+    </div>
+    <div class="toast" id="storage-toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

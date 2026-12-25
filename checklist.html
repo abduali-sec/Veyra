@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Личный чек-лист цифровой безопасности Veyra: пароли, двухфакторная аутентификация, обновления, копии и ссылки." />
+    <meta name="theme-color" content="#f6f7fb" />
+    <title>Мой чек-лист — Veyra</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body data-page="checklist">
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Основная навигация">
+        <a class="brand" href="index.html" aria-label="Veyra — на главную"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M18 3.5 31 8v9.7c0 8.1-5.5 13.1-13 15.8C10.5 30.8 5 25.8 5 17.7V8l13-4.5Z" fill="currentColor" /><path d="m11.5 17.7 4.1 4.1 9-9" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span><span class="brand-name">veyra<span>.</span></span></a>
+        <p class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</p>
+        <nav class="main-nav" aria-label="Разделы сайта">
+          <a class="nav-link" data-page-link="home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg><span>Обзор</span></a>
+          <a class="nav-link" data-page-link="checklist" href="checklist.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5h11M8 12h11M8 18.5h11" /><path d="m3.5 5.5 1.2 1.2 2-2.4M3.5 12l1.2 1.2 2-2.4M3.5 18.5l1.2 1.2 2-2.4" /></svg><span>Мой чек-лист</span><span class="nav-count" id="nav-count">0/5</span></a>
+          <a class="nav-link" data-page-link="insights" href="insights.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V4.5M4 19.5h16M8 16v-4M12 16V7M16 16v-6M20 16V4.5" /></svg><span>Разборы угроз</span></a>
+          <a class="nav-link" data-page-link="practice" href="practice.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.9L12 3.5Z" /></svg><span>Signal Lab</span></a>
+          <a class="nav-link" data-page-link="actions" href="actions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.9c0 5-3.4 8.1-8 9.8-4.6-1.7-8-4.8-8-9.8V6l8-3Z" /><path d="M12 8v4m0 4h.01" /></svg><span>Планы действий</span></a>
+          <a class="nav-link" data-page-link="news" href="news.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5zM8 8h8M8 11.5h8M8 15h5" /><path d="M3 7v11a2 2 0 0 0 2 2" /></svg><span>Новости</span></a>
+          <a class="nav-link" data-page-link="assistant" href="assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 4v-15Z" /><path d="M8 9.5h8M8 13h5" /></svg><span>ИИ-ассистент</span><span class="nav-soon">Скоро</span></a>
+        </nav>
+        <div class="sidebar-bottom"><div class="privacy-card"><span class="privacy-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2" /></svg></span><strong>Ваши данные — ваши</strong><p>Не просим пароли и не отправляем отметки на сервер.</p></div><div class="profile"><span class="avatar" aria-hidden="true">V</span><span class="profile-copy"><strong>Ваш профиль</strong><small>Личная безопасность</small></span><span class="profile-menu" aria-hidden="true">···</span></div></div>
+      </aside>
+      <main class="main-content">
+        <header class="topbar"><div class="breadcrumb"><a href="index.html">Veyra</a><span class="breadcrumb-separator">/</span><strong>Мой чек-лист</strong></div><div class="topbar-right"><span class="today-label" id="today-label"></span><span class="status-pill"><span class="status-dot"></span> Хранится локально</span></div></header>
+        <div class="page-content">
+          <section class="welcome-row"><div><p class="eyebrow"><span class="eyebrow-line"></span> ВАША ЦИФРОВАЯ БЕЗОПАСНОСТЬ</p><h1>Мой чек-лист<span class="heading-dot">.</span></h1><p class="welcome-subtitle">Отмечайте выполненные шаги — прогресс сохраняется в этом браузере.</p></div><a class="text-link" href="insights.html">Изучить разборы <span aria-hidden="true">↗</span></a></section>
+          <section class="checklist-section checklist-page-section">
+            <div class="section-heading"><div><div class="heading-overline"><span class="tiny-star">✳</span> ПРОСТЫЕ ШАГИ — СИЛЬНЕЕ ЗАЩИТА</div><h2>План защиты <span class="item-total">05 пунктов</span></h2></div><span class="local-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg> Отметки хранятся только в этом браузере</span></div>
+            <article class="next-step-card" aria-live="polite">
+              <span class="next-step-icon" aria-hidden="true">✦</span>
+              <div><span class="section-kicker">СЛЕДУЮЩИЙ ШАГ VEYRA</span><h2 id="next-step-title">Ваш персональный план</h2><p id="next-step-copy"></p><a class="next-step-action" id="next-step-action" href="practice.html" hidden>Перейти в Signal Lab <span aria-hidden="true">→</span></a></div>
+              <span class="next-step-count" id="next-step-count"></span>
+            </article>
+            <div class="checklist-tools">
+              <div class="checklist-filters" role="group" aria-label="Фильтр рекомендаций">
+                <button class="filter-button is-active" type="button" data-check-filter="all" aria-pressed="true">Все <span id="filter-all-count">5</span></button>
+                <button class="filter-button" type="button" data-check-filter="remaining" aria-pressed="false">К выполнению <span id="filter-remaining-count">5</span></button>
+                <button class="filter-button" type="button" data-check-filter="done" aria-pressed="false">Готово <span id="filter-done-count">0</span></button>
+              </div>
+              <div class="checklist-actions">
+                <button class="export-button" id="export-plan" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" /></svg>Скачать мой план</button>
+                <button class="clear-local-data-button" id="clear-local-data" type="button">Очистить данные Veyra</button>
+              </div>
+            </div>
+            <div class="checklist-card">
+              <div class="checklist-header"><span>РЕКОМЕНДАЦИЯ</span><span>СТАТУС</span></div>
+              <label class="check-row"><span class="check-icon check-icon-violet" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg></span><span class="check-copy"><strong>Используйте уникальные пароли</strong><small>Для каждого аккаунта — свой, длинный пароль или фраза.</small></span><input class="check-input" type="checkbox" data-check="unique-passwords" aria-label="Отметить: использую уникальные пароли" /></label>
+              <label class="check-row"><span class="check-icon check-icon-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5.9c0 5-3.4 8.1-8 9.8-4.6-1.7-8-4.8-8-9.8V6l8-3Z" /><path d="m8.5 12 2.2 2.2 4.8-4.8" /></svg></span><span class="check-copy"><strong>Включите двухфакторную аутентификацию</strong><small>Добавьте второй способ подтверждения входа, где это возможно.</small></span><input class="check-input" type="checkbox" data-check="mfa" aria-label="Отметить: включена двухфакторная аутентификация" /></label>
+              <label class="check-row"><span class="check-icon check-icon-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M3 12h3m12 0h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /><circle cx="12" cy="12" r="5" /></svg></span><span class="check-copy"><strong>Обновляйте устройства и приложения</strong><small>Включите автоматические обновления для важных устройств.</small></span><input class="check-input" type="checkbox" data-check="updates" aria-label="Отметить: устройства и приложения обновляются" /></label>
+              <label class="check-row"><span class="check-icon check-icon-orange" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 0 1 6.3 17.2L4 20m0 0v-5m0 5h5M4 12.5A8 8 0 0 1 17.7 6.8L20 4m0 0v5m0-5h-5" /></svg></span><span class="check-copy"><strong>Настройте резервное копирование</strong><small>Сделайте копии важных файлов и проверьте, что их можно восстановить.</small></span><input class="check-input" type="checkbox" data-check="backups" aria-label="Отметить: настроено резервное копирование" /></label>
+              <label class="check-row"><span class="check-icon check-icon-pink" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5.9c0 5-3.4 8.1-8 9.8-4.6-1.7-8-4.8-8-9.8V6l8-3Z" /><path d="M12 8v4m0 4h.01" /></svg></span><span class="check-copy"><strong>Проверяйте ссылки и отправителей</strong><small>Не спешите открывать неожиданные ссылки и вложения.</small></span><input class="check-input" type="checkbox" data-check="links" aria-label="Отметить: проверяю ссылки и отправителей" /></label>
+              <p class="filter-empty" id="filter-empty" hidden>В этом фильтре пока нет пунктов.</p>
+              <div class="checklist-footer"><span class="footer-spark" aria-hidden="true">✦</span><span>Не знаете, с чего начать? Включите двухфакторную аутентификацию для почты.</span></div>
+            </div>
+          </section>
+          <section class="security-card checklist-summary"><span class="section-kicker">ВАШ ПРОГРЕСС</span><div class="score-row"><strong class="score-number" id="score-number">0<span>/100</span></strong><span class="score-caption" id="score-caption">Каждый шаг имеет значение</span></div><div class="progress-track" id="progress-track" role="progressbar" aria-label="Прогресс базовой защиты" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="progress-fill"></span></div><div class="progress-meta"><span id="progress-count">0 из 5 шагов выполнено</span><span id="progress-percent">0%</span></div></section>
+          <footer class="page-footer"><a class="footer-brand" href="index.html">veyra<span>.</span></a><span>Понятная безопасность — для каждого.</span><span>© 2026 Veyra</span></footer>
+        </div>
+      </main>
+    </div>
+    <div class="toast" id="storage-toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
