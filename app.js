@@ -7,6 +7,7 @@ const VEYRA_STORAGE_KEYS = [
   PRACTICE_STORAGE_KEY,
   RESPONSE_STORAGE_KEY,
   NEWS_SAVED_KEY,
+  "veyra-language-v1",
 ];
 const CHECKLIST_TOTAL = 5;
 const CHECKLIST_GUIDANCE = {
@@ -27,6 +28,14 @@ const navCount = document.querySelector("#nav-count");
 const storageToast = document.querySelector("#storage-toast");
 let savedChecklist = {};
 let toastTimeout;
+
+function getLocale() {
+  return window.veyraI18n ? window.veyraI18n.locale() : "ru-RU";
+}
+
+function translate(value) {
+  return window.veyraI18n ? window.veyraI18n.translate(value) : value;
+}
 
 function showStorageNotice(message) {
   if (!storageToast) {
@@ -147,23 +156,23 @@ function updateChecklistTools() {
 }
 
 function exportChecklistPlan() {
-  const date = new Intl.DateTimeFormat("ru-RU", {
+  const date = new Intl.DateTimeFormat(getLocale(), {
     day: "numeric",
     month: "long",
     year: "numeric",
   }).format(new Date());
   const completed = checkboxes.filter((checkbox) => checkbox.checked).length;
   const lines = [
-    "VEYRA — ЛИЧНЫЙ ПЛАН ЦИФРОВОЙ БЕЗОПАСНОСТИ",
-    `Дата: ${date}`,
-    `Прогресс: ${completed} из ${checkboxes.length} шагов`,
+    translate("VEYRA — ЛИЧНЫЙ ПЛАН ЦИФРОВОЙ БЕЗОПАСНОСТИ"),
+    `${translate("Дата")}: ${date}`,
+    `${translate("Прогресс")}: ${completed}/${checkboxes.length} ${translate("шагов выполнено")}`,
     "",
     ...checkboxes.map((checkbox) => {
       const title = checkbox.closest(".check-row").querySelector(".check-copy strong").textContent;
       return `${checkbox.checked ? "[x]" : "[ ]"} ${title}`;
     }),
     "",
-    "Создано в этом браузере. Пароли и другие секреты в файл не включаются.",
+    translate("Создано в этом браузере. Пароли и другие секреты в файл не включаются."),
   ];
   const fileName = `veyra-plan-${new Date().toISOString().slice(0, 10)}.txt`;
   let downloadUrl;
@@ -192,7 +201,7 @@ function showToday() {
     return;
   }
 
-  const date = new Intl.DateTimeFormat("ru-RU", {
+  const date = new Intl.DateTimeFormat(getLocale(), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -208,7 +217,7 @@ function initializePrivacyControls() {
 
   clearButton.addEventListener("click", () => {
     const shouldClear = window.confirm(
-      "Удалить данные Veyra из этого браузера? Будут удалены отметки чек-листа, результаты Signal Lab, планы действий и сохранённые записи CISA. Это действие нельзя отменить.",
+      translate("Удалить данные Veyra из этого браузера? Будут удалены отметки чек-листа, результаты Signal Lab, планы действий и сохранённые записи CISA. Это действие нельзя отменить."),
     );
     if (!shouldClear) {
       return;
@@ -584,7 +593,7 @@ function initializeResponseGuide() {
   });
 
   resetButton.addEventListener("click", () => {
-    const shouldReset = window.confirm("Снять отметки только у этого плана действий?");
+    const     shouldReset = window.confirm(translate("Снять отметки только у этого плана?"));
     if (!shouldReset) {
       return;
     }
@@ -648,7 +657,7 @@ function initializeNews() {
   }
 
   function renderNews() {
-    const query = search.value.trim().toLocaleLowerCase("ru");
+    const query = search.value.trim().toLocaleLowerCase(getLocale());
     const sourceItems = showingSaved ? Object.values(savedItems) : items;
     const matches = sourceItems.filter((item) => [
       item.cveID,
@@ -656,7 +665,7 @@ function initializeNews() {
       item.product,
       item.vulnerabilityName,
       item.shortDescription,
-    ].some((value) => String(value || "").toLocaleLowerCase("ru").includes(query)));
+    ].some((value) => String(value || "").toLocaleLowerCase(getLocale()).includes(query)));
 
     results.replaceChildren();
     matches.forEach((item) => {
@@ -666,7 +675,7 @@ function initializeNews() {
       meta.className = "news-card-meta";
       const date = document.createElement("span");
       date.textContent = item.dateAdded
-        ? new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+        ? new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
           .format(new Date(`${item.dateAdded}T00:00:00Z`))
         : "Дата не указана";
       const cve = document.createElement("span");
@@ -684,7 +693,9 @@ function initializeNews() {
       description.textContent = item.shortDescription || "CISA включила эту уязвимость в каталог KEV.";
       const action = document.createElement("p");
       action.className = "news-action";
-      action.textContent = item.requiredAction ? `Рекомендация CISA: ${item.requiredAction}` : "";
+      action.textContent = item.requiredAction
+        ? `${translate("Рекомендация CISA")}: ${item.requiredAction}`
+        : "";
       const source = document.createElement("a");
       source.href = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog";
       source.target = "_blank";
@@ -743,26 +754,26 @@ function initializeNews() {
       return;
     }
 
-    const exportedAt = new Intl.DateTimeFormat("ru-RU", {
+    const exportedAt = new Intl.DateTimeFormat(getLocale(), {
       day: "numeric",
       month: "long",
       year: "numeric",
     }).format(new Date());
     const lines = [
-      "VEYRA — СОХРАНЁННЫЕ ЗАПИСИ CISA KEV",
-      `Дата экспорта: ${exportedAt}`,
-      `Количество записей: ${saved.length}`,
+      translate("VEYRA — СОХРАНЁННЫЕ ЗАПИСИ CISA KEV"),
+      `${translate("Дата экспорта")}: ${exportedAt}`,
+      `${translate("Количество записей")}: ${saved.length}`,
       "",
       ...saved.flatMap((item) => [
-        `${item.cveID} — ${item.vulnerabilityName || "Название не указано"}`,
-        `Производитель и продукт: ${[item.vendorProject, item.product].filter(Boolean).join(" · ") || "Не указаны"}`,
-        `Дата добавления в каталог: ${item.dateAdded || "Не указана"}`,
-        `Описание: ${item.shortDescription || "Не указано"}`,
-        `Рекомендация CISA: ${item.requiredAction || "Смотрите рекомендации производителя."}`,
+        `${item.cveID} — ${item.vulnerabilityName || translate("Название не указано")}`,
+        `${translate("Производитель и продукт")}: ${[item.vendorProject, item.product].filter(Boolean).join(" · ") || translate("Не указаны")}`,
+        `${translate("Дата добавления в каталог")}: ${item.dateAdded || translate("Не указана")}`,
+        `${translate("Описание")}: ${item.shortDescription || translate("Не указано")}`,
+        `${translate("Рекомендация CISA")}: ${item.requiredAction || translate("Смотрите рекомендации производителя.")}`,
         "Источник: https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
         "",
       ]),
-      "Сохранённые записи относятся к публичному каталогу CISA и не содержат данных об устройстве пользователя.",
+      translate("Сохранённые записи относятся к публичному каталогу CISA и не содержат данных об устройстве пользователя."),
     ];
     let downloadUrl;
     try {
@@ -825,7 +836,7 @@ function initializeNews() {
       items = data.items;
       renderNews();
       status.textContent = data.stale
-        ? `Не удалось обновить CISA; показаны ранее загруженные данные от ${new Intl.DateTimeFormat("ru-RU", {
+        ? `Не удалось обновить CISA; показаны ранее загруженные данные от ${new Intl.DateTimeFormat(getLocale(), {
           day: "numeric",
           month: "long",
           year: "numeric",
@@ -833,7 +844,7 @@ function initializeNews() {
           minute: "2-digit",
         }).format(new Date(data.lastUpdated))}`
         : data.lastUpdated
-        ? `Источник: каталог CISA · обновлено ${new Intl.DateTimeFormat("ru-RU", {
+        ? `Источник: каталог CISA · обновлено ${new Intl.DateTimeFormat(getLocale(), {
           day: "numeric",
           month: "long",
           year: "numeric",
@@ -859,7 +870,7 @@ function initializeNews() {
   exportSavedButton.addEventListener("click", exportSavedNews);
   clearSavedButton.addEventListener("click", () => {
     if (Object.keys(savedItems).length === 0
-      || !window.confirm("Удалить все сохранённые записи CISA из этого браузера?")) {
+      || !window.confirm(translate("Удалить все сохранённые записи CISA из этого браузера?"))) {
       return;
     }
 

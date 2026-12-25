@@ -25,6 +25,7 @@ $staticFiles = @(
   "news.html",
   "assistant.html",
   "styles.css",
+  "i18n.js",
   "app.js"
 )
 

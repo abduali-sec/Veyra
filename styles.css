@@ -15,7 +15,7 @@
 * { box-sizing: border-box; }
 html { min-width: 320px; scroll-behavior: smooth; scroll-padding-top: 28px; }
 body { margin: 0; min-width: 320px; background: #f6f7fb; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 a { color: inherit; text-decoration: none; }
 svg { display: block; }
 [hidden] { display: none !important; }
@@ -66,6 +66,10 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .breadcrumb strong { color: #45475e; font-weight: 600; }
 .topbar-right { display: flex; align-items: center; gap: 17px; }
 .today-label { color: #878a9e; font-size: 10px; }
+.language-switcher { display: inline-flex; align-items: center; }
+.language-switcher select { min-height: 30px; padding: 0 8px; border: 1px solid #e8e8f0; border-radius: 7px; background: #fff; color: #686b81; font-size: 9px; cursor: pointer; }
+.language-switcher select:focus-visible { outline: 3px solid #a69cff; outline-offset: 3px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .status-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid #e9eee9; border-radius: 20px; background: #fff; color: #6f7e71; font-size: 9px; font-weight: 600; }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #60c78e; box-shadow: 0 0 0 3px #e8f7ee; }
 .page-content { width: min(1054px, 100%); margin: 0 auto; padding: 37px 48px 25px; }
@@ -437,6 +441,8 @@ h1, h2, h3 { font-family: "Segoe UI", Arial, sans-serif; }
   .main-content { margin-left: 0; }
   .topbar { position: static; height: 48px; padding: 0 19px; }
   .today-label { display: none; }
+  .topbar-right { gap: 8px; }
+  .language-switcher select { min-height: 29px; padding: 0 6px; font-size: 8px; }
   .page-content { padding: 27px 19px 22px; }
   .welcome-row { align-items: flex-start; flex-direction: column; gap: 12px; }
   .welcome-row h1 { font-size: 27px; }
