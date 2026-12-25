@@ -1,0 +1,71 @@
+name: Deploy Veyra to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Build static site and CISA news data
+        run: |
+          mkdir -p _site/data
+          cp ./*.html ./*.css ./*.js _site/
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 2 \
+            https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json \
+            --output "$RUNNER_TEMP/cisa-kev.json"
+          jq -e --arg lastUpdated "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+            if (.vulnerabilities | type) != "array" then
+              error("CISA response does not contain a vulnerabilities array")
+            else
+              {
+                items: [
+                  .vulnerabilities
+                  | sort_by(.dateAdded)
+                  | reverse
+                  | .[:40][]
+                  | {
+                      cveID: (.cveID // ""),
+                      vendorProject: (.vendorProject // ""),
+                      product: (.product // ""),
+                      vulnerabilityName: (.vulnerabilityName // ""),
+                      dateAdded: (.dateAdded // ""),
+                      shortDescription: (.shortDescription // ""),
+                      requiredAction: (.requiredAction // "")
+                    }
+                ],
+                lastUpdated: $lastUpdated,
+                stale: false
+              }
+            end
+          ' "$RUNNER_TEMP/cisa-kev.json" > _site/data/news.json
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
