@@ -1,11 +1,13 @@
 const STORAGE_KEY = "veyra-checklist-v1";
 const PRACTICE_STORAGE_KEY = "veyra-signal-lab-best-v1";
 const RESPONSE_STORAGE_KEY = "veyra-response-plans-v1";
+const PROFILE_STORAGE_KEY = "veyra-profile-v1";
 const NEWS_SAVED_KEY = "veyra-news-saved-v1";
 const VEYRA_STORAGE_KEYS = [
   STORAGE_KEY,
   PRACTICE_STORAGE_KEY,
   RESPONSE_STORAGE_KEY,
+  PROFILE_STORAGE_KEY,
   NEWS_SAVED_KEY,
   "veyra-language-v1",
   "veyra-theme-v1",
@@ -19,6 +21,52 @@ const CHECKLIST_GUIDANCE = {
   backups: "Сохраните важные файлы в отдельную резервную копию и убедитесь, что сможете восстановить хотя бы один файл.",
   links: "Перед действием проверьте отправителя и адрес сайта. При сомнении откройте нужный сервис самостоятельно, а не по ссылке из сообщения.",
 };
+const PROFILE_LESSON_IDS = ["phishing", "passwords", "mfa"];
+const PROFILE_RESPONSE_CASE_IDS = ["clicked-link", "account-risk", "lost-device"];
+const PROFILE_TASK_EXPERIENCE = Object.fromEntries([
+  ...Object.keys(CHECKLIST_GUIDANCE).map((id) => [`checklist:${id}`, 10]),
+  ...PROFILE_LESSON_IDS.map((id) => [`learning:${id}`, 15]),
+  ...PROFILE_RESPONSE_CASE_IDS.flatMap((caseId) =>
+    Array.from({ length: 5 }, (_, index) => [`response:${caseId}:${index}`, 5])),
+  ...[1, 2, 3].map((score) => [`practice:${score}`, 10]),
+]);
+const PROFILE_ACHIEVEMENTS = [
+  {
+    id: "first-step",
+    title: "Первый шаг",
+    description: "Выполните любое действие на сайте и получите первые очки опыта.",
+    experience: 5,
+    icon: "✦",
+  },
+  {
+    id: "checklist-complete",
+    title: "Базовая защита",
+    description: "Отметьте все пять пунктов чек-листа.",
+    experience: 25,
+    icon: "✓",
+  },
+  {
+    id: "learning-complete",
+    title: "Путь знаний",
+    description: "Изучите все три материала в разделе «Разборы угроз».",
+    experience: 25,
+    icon: "◇",
+  },
+  {
+    id: "practice-perfect",
+    title: "Внимательный аналитик",
+    description: "Наберите 3 из 3 в Signal Lab.",
+    experience: 25,
+    icon: "◎",
+  },
+  {
+    id: "response-complete",
+    title: "Готов к действию",
+    description: "Выполните все шаги хотя бы одного плана.",
+    experience: 25,
+    icon: "↗",
+  },
+];
 const checkboxes = [...document.querySelectorAll("[data-check]")];
 const scoreNumber = document.querySelector("#score-number");
 const scoreCaption = document.querySelector("#score-caption");
@@ -50,6 +98,10 @@ function showStorageNotice(message) {
   toastTimeout = window.setTimeout(() => storageToast.classList.remove("is-visible"), 5000);
 }
 
+function notifyProgressUpdated() {
+  window.dispatchEvent(new Event("veyra:progresschange"));
+}
+
 function loadChecklist() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
@@ -73,6 +125,7 @@ function saveChecklist() {
 
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(savedChecklist));
+    notifyProgressUpdated();
   } catch (error) {
     showStorageNotice("Браузер не сохранил отметки. Прогресс останется до закрытия страницы.");
   }
@@ -219,7 +272,7 @@ function initializePrivacyControls() {
 
   clearButton.addEventListener("click", () => {
     const shouldClear = window.confirm(
-      translate("Удалить данные Veyra из этого браузера? Будут удалены отметки чек-листа, результаты Signal Lab, планы действий и сохранённые записи CISA. Это действие нельзя отменить."),
+      translate("Удалить данные Veyra из этого браузера? Будут удалены отметки чек-листа, результаты Signal Lab, очки опыта и достижения, прогресс обучения, планы действий и сохранённые записи CISA. Это действие нельзя отменить."),
     );
     if (!shouldClear) {
       return;
@@ -277,6 +330,7 @@ function initializeLearningProgress() {
       completedLessons[lessonId] = !previous;
       try {
         window.localStorage.setItem(storageKey, JSON.stringify(completedLessons));
+        notifyProgressUpdated();
       } catch (error) {
         completedLessons[lessonId] = previous;
         showStorageNotice("Браузер не сохранил прогресс обучения.");
@@ -423,6 +477,7 @@ function initializePractice() {
       const previousBest = Number(window.localStorage.getItem(PRACTICE_STORAGE_KEY)) || 0;
       const best = Math.max(previousBest, score);
       window.localStorage.setItem(PRACTICE_STORAGE_KEY, String(best));
+      notifyProgressUpdated();
       document.querySelector("#practice-best-score").textContent =
         `Лучший результат в этом браузере: ${best} из ${scenarios.length}`;
     } catch (error) {
@@ -578,6 +633,7 @@ function initializeResponseGuide() {
   function persistProgress() {
     try {
       window.localStorage.setItem(RESPONSE_STORAGE_KEY, JSON.stringify(progressByCase));
+      notifyProgressUpdated();
     } catch (error) {
       showStorageNotice("Браузер не сохранил отметки. Они останутся только до закрытия страницы.");
     }
@@ -658,6 +714,353 @@ function initializeResponseGuide() {
   });
 
   renderScenario();
+}
+
+function initializeProfile() {
+  const profileElement = document.querySelector(".profile");
+  if (!profileElement) {
+    return;
+  }
+
+  const profileButton = document.createElement("button");
+  profileButton.className = "profile";
+  profileButton.type = "button";
+  profileButton.setAttribute("aria-haspopup", "dialog");
+  profileButton.setAttribute("aria-controls", "veyra-profile-dialog");
+  profileButton.setAttribute("aria-expanded", "false");
+  while (profileElement.firstChild) {
+    profileButton.append(profileElement.firstChild);
+  }
+  profileElement.replaceWith(profileButton);
+
+  const profileCopy = profileButton.querySelector(".profile-copy");
+  const sidebarExperience = document.createElement("span");
+  sidebarExperience.className = "profile-experience";
+  profileCopy.append(sidebarExperience);
+  const profileMenu = profileButton.querySelector(".profile-menu");
+  profileMenu.textContent = "↗";
+
+  const mobileButton = document.createElement("button");
+  mobileButton.className = "profile-mobile-trigger";
+  mobileButton.type = "button";
+  mobileButton.setAttribute("aria-label", "Открыть профиль");
+  mobileButton.setAttribute("aria-haspopup", "dialog");
+  mobileButton.setAttribute("aria-controls", "veyra-profile-dialog");
+  mobileButton.setAttribute("aria-expanded", "false");
+  const mobileAvatar = document.createElement("span");
+  mobileAvatar.className = "profile-mobile-avatar";
+  mobileAvatar.setAttribute("aria-hidden", "true");
+  mobileAvatar.textContent = "V";
+  const mobileExperience = document.createElement("span");
+  mobileExperience.className = "profile-mobile-experience";
+  mobileButton.append(mobileAvatar, mobileExperience);
+  const mainNav = document.querySelector(".main-nav");
+  if (mainNav) {
+    mainNav.append(mobileButton);
+  }
+
+  const dialog = document.createElement("dialog");
+  dialog.id = "veyra-profile-dialog";
+  dialog.className = "profile-dialog";
+  dialog.setAttribute("aria-labelledby", "veyra-profile-title");
+  const content = document.createElement("div");
+  content.className = "profile-dialog-content";
+  dialog.append(content);
+  document.body.append(dialog);
+
+  const createElement = (tag, className, text) => {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (text) {
+      element.textContent = text;
+    }
+    return element;
+  };
+
+  let profileState = {
+    earnedExperience: new Set(),
+    achievements: new Set(),
+  };
+  let canSaveProfile = true;
+  let hasShownProfileStorageNotice = false;
+  let activeProfileTrigger = profileButton;
+
+  function showProfileStorageNotice(message) {
+    if (hasShownProfileStorageNotice) {
+      return;
+    }
+    hasShownProfileStorageNotice = true;
+    showStorageNotice(message);
+  }
+
+  function loadProfileState() {
+    try {
+      const storedValue = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (storedValue === null) {
+        profileState = {
+          earnedExperience: new Set(),
+          achievements: new Set(),
+        };
+        canSaveProfile = true;
+        return;
+      }
+
+      const stored = JSON.parse(storedValue);
+      if (
+        !stored
+        || typeof stored !== "object"
+        || Array.isArray(stored)
+        || !Array.isArray(stored.earnedExperience)
+        || !Array.isArray(stored.achievements)
+      ) {
+        throw new TypeError("Saved profile data is invalid");
+      }
+
+      profileState = {
+        earnedExperience: new Set(stored.earnedExperience.filter((id) =>
+          typeof id === "string" && Object.prototype.hasOwnProperty.call(PROFILE_TASK_EXPERIENCE, id))),
+        achievements: new Set(stored.achievements.filter((id) =>
+          typeof id === "string" && PROFILE_ACHIEVEMENTS.some((achievement) => achievement.id === id))),
+      };
+      canSaveProfile = true;
+    } catch (error) {
+      profileState = {
+        earnedExperience: new Set(),
+        achievements: new Set(),
+      };
+      canSaveProfile = false;
+      showProfileStorageNotice("Не удалось прочитать профиль. Проверьте настройки хранения браузера.");
+    }
+  }
+
+  function readProgressSnapshot() {
+    try {
+      const readObject = (key) => {
+        const storedValue = window.localStorage.getItem(key);
+        if (storedValue === null) {
+          return {};
+        }
+        const stored = JSON.parse(storedValue);
+        if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+          throw new TypeError("Saved progress data is invalid");
+        }
+        return stored;
+      };
+      const checklist = readObject(STORAGE_KEY);
+      const learning = readObject("veyra-learning-progress-v1");
+      const responsePlans = readObject(RESPONSE_STORAGE_KEY);
+      const storedBest = window.localStorage.getItem(PRACTICE_STORAGE_KEY);
+      const practiceBest = storedBest === null ? 0 : Number(storedBest);
+      if (!Number.isInteger(practiceBest) || practiceBest < 0 || practiceBest > 3) {
+        throw new TypeError("Saved practice result is invalid");
+      }
+      return { checklist, learning, responsePlans, practiceBest };
+    } catch (error) {
+      showProfileStorageNotice("Не удалось прочитать локальный прогресс для профиля.");
+      return null;
+    }
+  }
+
+  function saveProfileState() {
+    try {
+      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
+        earnedExperience: [...profileState.earnedExperience],
+        achievements: [...profileState.achievements],
+      }));
+      return true;
+    } catch (error) {
+      showProfileStorageNotice("Не удалось сохранить очки опыта в браузере.");
+      return false;
+    }
+  }
+
+  function renderProfile() {
+    const progress = readProgressSnapshot();
+    if (progress && canSaveProfile) {
+      const checklistIds = Object.keys(CHECKLIST_GUIDANCE);
+      const completedChecklist = checklistIds.filter((id) => progress.checklist[id] === true);
+      const completedLessons = PROFILE_LESSON_IDS.filter((id) => progress.learning[id] === true);
+      const completedResponseSteps = PROFILE_RESPONSE_CASE_IDS.flatMap((caseId) => {
+        const steps = progress.responsePlans[caseId];
+        return Array.isArray(steps)
+          ? steps.slice(0, 5).flatMap((completed, index) =>
+            completed === true ? [`response:${caseId}:${index}`] : [])
+          : [];
+      });
+      const eligibleExperience = [
+        ...completedChecklist.map((id) => `checklist:${id}`),
+        ...completedLessons.map((id) => `learning:${id}`),
+        ...completedResponseSteps,
+        ...Array.from({ length: progress.practiceBest }, (_, index) => `practice:${index + 1}`),
+      ];
+      const completedPlans = PROFILE_RESPONSE_CASE_IDS.some((caseId) => {
+        const steps = progress.responsePlans[caseId];
+        return Array.isArray(steps) && steps.length === 5 && steps.every((completed) => completed === true);
+      });
+      const unlockedNow = [
+        ["first-step", eligibleExperience.length > 0 || profileState.earnedExperience.size > 0],
+        ["checklist-complete", completedChecklist.length === checklistIds.length],
+        ["learning-complete", completedLessons.length === PROFILE_LESSON_IDS.length],
+        ["practice-perfect", progress.practiceBest === 3],
+        ["response-complete", completedPlans],
+      ].filter(([, unlocked]) => unlocked).map(([id]) => id);
+
+      const previousState = profileState;
+      profileState = {
+        earnedExperience: new Set(profileState.earnedExperience),
+        achievements: new Set(profileState.achievements),
+      };
+      eligibleExperience.forEach((id) => profileState.earnedExperience.add(id));
+      unlockedNow.forEach((id) => profileState.achievements.add(id));
+      const stateChanged = profileState.earnedExperience.size !== previousState.earnedExperience.size
+        || profileState.achievements.size !== previousState.achievements.size;
+      if (stateChanged && !saveProfileState()) {
+        profileState = previousState;
+      }
+    }
+
+    const taskExperience = [...profileState.earnedExperience].reduce(
+      (total, id) => total + PROFILE_TASK_EXPERIENCE[id],
+      0,
+    );
+    const achievementExperience = PROFILE_ACHIEVEMENTS.reduce(
+      (total, achievement) => total + (profileState.achievements.has(achievement.id) ? achievement.experience : 0),
+      0,
+    );
+    const totalExperience = taskExperience + achievementExperience;
+    const level = Math.floor(totalExperience / 100) + 1;
+    const experienceInLevel = totalExperience % 100;
+    const unlockedCount = PROFILE_ACHIEVEMENTS.filter((achievement) =>
+      profileState.achievements.has(achievement.id)).length;
+
+    sidebarExperience.textContent = `${totalExperience} XP`;
+    mobileExperience.textContent = `${totalExperience} XP`;
+    content.replaceChildren();
+
+    const header = createElement("header", "profile-dialog-header");
+    const headerCopy = createElement("div", "profile-dialog-heading");
+    headerCopy.append(
+      createElement("span", "profile-dialog-kicker", translate("ПРОФИЛЬ VEYRA")),
+      createElement("h2", "", translate("Ваш профиль безопасности")),
+    );
+    headerCopy.lastElementChild.id = "veyra-profile-title";
+    const closeButton = createElement("button", "profile-dialog-close", "×");
+    closeButton.type = "button";
+    closeButton.setAttribute("aria-label", translate("Закрыть профиль"));
+    closeButton.addEventListener("click", () => dialog.close());
+    header.append(headerCopy, closeButton);
+
+    const levelCard = createElement("section", "profile-level-card");
+    const levelMeta = createElement("div", "profile-level-meta");
+    const levelIdentity = createElement("div", "profile-level-identity");
+    levelIdentity.append(
+      createElement("span", "profile-level-kicker", translate("ВАШ УРОВЕНЬ")),
+      createElement("strong", "profile-level-value", `${translate("Уровень")} ${level}`),
+    );
+    const totalCopy = createElement("div", "profile-total-experience");
+    totalCopy.append(
+      createElement("strong", "", `${totalExperience} XP`),
+      createElement("span", "", translate("Всего опыта")),
+    );
+    levelMeta.append(levelIdentity, totalCopy);
+    const levelProgress = createElement("div", "profile-level-progress");
+    levelProgress.setAttribute("role", "progressbar");
+    levelProgress.setAttribute("aria-label", translate("Опыт до следующего уровня"));
+    levelProgress.setAttribute("aria-valuemin", "0");
+    levelProgress.setAttribute("aria-valuemax", "100");
+    levelProgress.setAttribute("aria-valuenow", String(experienceInLevel));
+    const levelFill = createElement("span", "profile-level-fill");
+    levelFill.style.width = `${experienceInLevel}%`;
+    levelProgress.append(levelFill);
+    const levelCaption = createElement(
+      "div",
+      "profile-level-caption",
+      `${experienceInLevel} / 100 XP · ${translate("До следующего уровня")}: ${100 - experienceInLevel} XP`,
+    );
+    levelCard.append(levelMeta, levelProgress, levelCaption);
+
+    const achievementsSection = createElement("section", "profile-achievements");
+    const achievementsHeading = createElement("div", "profile-section-heading");
+    achievementsHeading.append(
+      createElement("h3", "", translate("Достижения")),
+      createElement("span", "", `${translate("Открыто достижений")}: ${unlockedCount} / ${PROFILE_ACHIEVEMENTS.length}`),
+    );
+    const achievementsGrid = createElement("div", "profile-achievements-grid");
+    PROFILE_ACHIEVEMENTS.forEach((achievement) => {
+      const isUnlocked = profileState.achievements.has(achievement.id);
+      const card = createElement(
+        "article",
+        `profile-achievement${isUnlocked ? " is-unlocked" : ""}`,
+      );
+      const icon = createElement("span", "profile-achievement-icon", achievement.icon);
+      icon.setAttribute("aria-hidden", "true");
+      const copy = createElement("div", "profile-achievement-copy");
+      copy.append(
+        createElement("strong", "", translate(achievement.title)),
+        createElement("p", "", translate(achievement.description)),
+        createElement("span", "profile-achievement-status", translate(isUnlocked ? "Получено" : "Пока закрыто")),
+      );
+      const reward = createElement(
+        "span",
+        "profile-achievement-reward",
+        `+${achievement.experience} XP`,
+      );
+      card.append(icon, copy, reward);
+      achievementsGrid.append(card);
+    });
+    achievementsSection.append(achievementsHeading, achievementsGrid);
+
+    const rules = createElement("section", "profile-experience-rules");
+    rules.append(createElement("h3", "", translate("Как начисляется опыт")));
+    const rulesList = document.createElement("ul");
+    [
+      "Чек-лист: 10 XP за каждый новый пункт",
+      "Обучение: 15 XP за каждую новую тему",
+      "План действий: 5 XP за каждый новый шаг",
+      "Signal Lab: 10 XP за каждый новый рекорд",
+    ].forEach((rule) => rulesList.append(createElement("li", "", translate(rule))));
+    rules.append(rulesList);
+    content.append(
+      header,
+      levelCard,
+      achievementsSection,
+      rules,
+      createElement("p", "profile-dialog-privacy", translate("Опыт хранится только в этом браузере.")),
+    );
+  }
+
+  function openProfile(event) {
+    renderProfile();
+    activeProfileTrigger = event.currentTarget;
+    profileButton.setAttribute("aria-expanded", "true");
+    mobileButton.setAttribute("aria-expanded", "true");
+    dialog.showModal();
+    dialog.querySelector(".profile-dialog-close").focus();
+  }
+
+  profileButton.addEventListener("click", openProfile);
+  mobileButton.addEventListener("click", openProfile);
+  dialog.addEventListener("close", () => {
+    profileButton.setAttribute("aria-expanded", "false");
+    mobileButton.setAttribute("aria-expanded", "false");
+    activeProfileTrigger.focus();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+  window.addEventListener("veyra:progresschange", renderProfile);
+  window.addEventListener("veyra:languagechange", renderProfile);
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || VEYRA_STORAGE_KEYS.includes(event.key)) {
+      loadProfileState();
+      renderProfile();
+    }
+  });
+
+  loadProfileState();
+  renderProfile();
 }
 
 function initializeNews() {
@@ -959,6 +1362,7 @@ initializeLearningProgress();
 initializePractice();
 initializeResponseGuide();
 initializeNews();
+initializeProfile();
 
 document.querySelectorAll("[data-check-filter]").forEach((filter) => {
   filter.addEventListener("click", () => {
