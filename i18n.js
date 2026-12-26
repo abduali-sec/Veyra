@@ -275,6 +275,11 @@ const translations = [
   ["Каталог подтверждает эксплуатацию уязвимости. Это не означает, что затронуты ваши устройства.", "The catalog confirms exploitation of a vulnerability. It does not mean your devices are affected.", "该目录确认漏洞已遭利用，但这并不意味着你的设备受到影响。"],
   ["Обновить", "Refresh", "刷新"],
   ["Найти продукт или CVE", "Find a product or CVE", "搜索产品或 CVE"],
+  ["Фильтр новостей", "News filters", "资讯筛选"],
+  ["Все записи", "All entries", "全部记录"],
+  ["Связаны с ransomware", "Ransomware-related", "与勒索软件攻击有关"],
+  ["CISA отмечает использование в ransomware-кампаниях", "CISA reports known use in ransomware campaigns", "CISA 确认该漏洞曾用于勒索软件攻击"],
+  ["Показать ещё", "Show more", "显示更多"],
   ["Сохранённые", "Saved", "已保存"],
   ["Управление сохранёнными новостями", "Manage saved news", "管理已保存的资讯"],
   ["Скачать список", "Download list", "下载列表"],
@@ -468,6 +473,13 @@ function translateDynamic(value, targetLanguage) {
     return targetLanguage === "en"
       ? `SCENARIO ${match[1]} OF ${match[2]}`
       : `情景 ${match[1]}/${match[2]}`;
+  }
+
+  match = value.match(/^Показано (\d+) из (\d+) записей$/);
+  if (match) {
+    return targetLanguage === "en"
+      ? `Showing ${match[1]} of ${match[2]} entries`
+      : `显示 ${match[1]}/${match[2]} 条`;
   }
 
   match = value.match(/^(\d+) из (\d+) записей$/);
