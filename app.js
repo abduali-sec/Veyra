@@ -1073,6 +1073,7 @@ function initializeNews() {
   const status = document.querySelector("#news-status");
   const empty = document.querySelector("#news-empty");
   const resultCount = document.querySelector("#news-result-count");
+  const loadMoreButton = document.querySelector("#news-load-more");
   const refreshButton = document.querySelector("#refresh-news");
   const savedButton = document.querySelector("#toggle-saved-news");
   const savedCount = document.querySelector("#saved-news-count");
@@ -1081,7 +1082,14 @@ function initializeNews() {
   const clearSavedButton = document.querySelector("#clear-saved-news");
   let savedItems = Object.create(null);
   let showingSaved = false;
+  let showingRansomware = false;
   let items = [];
+  let ransomwareItems = [];
+  let latestNewsData = null;
+  let newsErrorMessage = "";
+  let isLoading = false;
+  const pageSize = 8;
+  let visibleCount = pageSize;
 
   try {
     const stored = window.localStorage.getItem(NEWS_SAVED_KEY);
@@ -1093,7 +1101,7 @@ function initializeNews() {
       Object.entries(parsed).forEach(([id, item]) => {
         if (item && typeof item === "object" && item.cveID === id && /^CVE-\d{4}-\d+$/i.test(id)) {
           savedItems[id] = Object.fromEntries(
-            ["cveID", "vendorProject", "product", "vulnerabilityName", "dateAdded", "shortDescription", "requiredAction"]
+            ["cveID", "vendorProject", "product", "vulnerabilityName", "dateAdded", "shortDescription", "requiredAction", "knownRansomwareCampaignUse"]
               .map((key) => [key, typeof item[key] === "string" ? item[key] : ""]),
           );
         }
@@ -1115,17 +1123,24 @@ function initializeNews() {
 
   function renderNews() {
     const query = search.value.trim().toLocaleLowerCase(getLocale());
-    const sourceItems = showingSaved ? Object.values(savedItems) : items;
-    const matches = sourceItems.filter((item) => [
+    const sourceItems = showingSaved
+      ? Object.values(savedItems)
+      : showingRansomware
+        ? ransomwareItems
+        : items;
+    const filteredItems = sourceItems.filter((item) =>
+      !showingRansomware || item.knownRansomwareCampaignUse === "Known");
+    const matches = filteredItems.filter((item) => [
       item.cveID,
       item.vendorProject,
       item.product,
       item.vulnerabilityName,
       item.shortDescription,
+      item.requiredAction,
     ].some((value) => String(value || "").toLocaleLowerCase(getLocale()).includes(query)));
 
     results.replaceChildren();
-    matches.forEach((item) => {
+    matches.slice(0, visibleCount).forEach((item) => {
       const card = document.createElement("article");
       card.className = "news-card";
       const meta = document.createElement("div");
@@ -1145,14 +1160,25 @@ function initializeNews() {
       const product = document.createElement("p");
       product.className = "news-product";
       product.textContent = [item.vendorProject, item.product].filter(Boolean).join(" · ");
+      const signals = document.createElement("div");
+      signals.className = "news-card-signals";
+      if (item.knownRansomwareCampaignUse === "Known") {
+        const ransomwareBadge = document.createElement("span");
+        ransomwareBadge.className = "news-ransomware-badge";
+        ransomwareBadge.textContent = translate("CISA отмечает использование в ransomware-кампаниях");
+        signals.append(ransomwareBadge);
+      }
       const description = document.createElement("p");
       description.className = "news-description";
       description.textContent = item.shortDescription || "CISA включила эту уязвимость в каталог KEV.";
+      const actionDetails = document.createElement("details");
+      actionDetails.className = "news-action-details";
+      const actionSummary = document.createElement("summary");
+      actionSummary.textContent = translate("Рекомендация CISA");
       const action = document.createElement("p");
       action.className = "news-action";
-      action.textContent = item.requiredAction
-        ? `${translate("Рекомендация CISA")}: ${item.requiredAction}`
-        : "";
+      action.textContent = item.requiredAction || "";
+      actionDetails.append(actionSummary, action);
       const source = document.createElement("a");
       source.href = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog";
       source.target = "_blank";
@@ -1184,24 +1210,74 @@ function initializeNews() {
       const footer = document.createElement("div");
       footer.className = "news-card-footer";
       footer.append(source, saveButton);
-      card.append(meta, title, product, description);
+      card.append(meta, title);
+      if (product.textContent) {
+        card.append(product);
+      }
+      if (signals.childElementCount > 0) {
+        card.append(signals);
+      }
+      card.append(description);
       if (item.requiredAction) {
-        card.append(action);
+        card.append(actionDetails);
       }
       card.append(footer);
       results.append(card);
     });
 
-    resultCount.textContent = `${matches.length} из ${sourceItems.length} записей`;
+    resultCount.textContent = `Показано ${Math.min(visibleCount, matches.length)} из ${matches.length} записей`;
+    loadMoreButton.hidden = visibleCount >= matches.length;
     const totalSaved = Object.keys(savedItems).length;
     savedCount.textContent = String(totalSaved);
     savedButton.setAttribute("aria-pressed", String(showingSaved));
     savedButton.classList.toggle("is-active", showingSaved);
+    document.querySelectorAll("[data-news-filter]").forEach((button) => {
+      const isActive = button.dataset.newsFilter === (showingRansomware ? "ransomware" : "all");
+      button.classList.toggle("is-active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+    });
     savedActions.hidden = !showingSaved || totalSaved === 0;
     empty.textContent = showingSaved && sourceItems.length === 0
       ? "Сохранённых записей пока нет. Добавляйте их кнопкой «Сохранить» в карточках CISA."
       : "По вашему запросу ничего не найдено.";
     empty.hidden = matches.length > 0;
+  }
+
+  function renderNewsStatus() {
+    if (isLoading) {
+      status.textContent = translate("Загружаем свежие записи CISA…");
+      return;
+    }
+    if (newsErrorMessage) {
+      status.textContent = translate(newsErrorMessage);
+      status.classList.add("is-error");
+      return;
+    }
+
+    status.classList.remove("is-error");
+    if (!latestNewsData) {
+      status.textContent = translate("Данные загружены из официального каталога CISA.");
+      return;
+    }
+    if (latestNewsData.stale) {
+      status.textContent = `Не удалось обновить CISA; показаны ранее загруженные данные от ${new Intl.DateTimeFormat(getLocale(), {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(latestNewsData.lastUpdated))}`;
+      return;
+    }
+    status.textContent = latestNewsData.lastUpdated
+      ? `Источник: каталог CISA · обновлено ${new Intl.DateTimeFormat(getLocale(), {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(latestNewsData.lastUpdated))}`
+      : translate("Данные загружены из официального каталога CISA.");
   }
 
   function exportSavedNews() {
@@ -1225,6 +1301,9 @@ function initializeNews() {
         `${item.cveID} — ${item.vulnerabilityName || translate("Название не указано")}`,
         `${translate("Производитель и продукт")}: ${[item.vendorProject, item.product].filter(Boolean).join(" · ") || translate("Не указаны")}`,
         `${translate("Дата добавления в каталог")}: ${item.dateAdded || translate("Не указана")}`,
+        ...(item.knownRansomwareCampaignUse === "Known"
+          ? [translate("CISA отмечает использование в ransomware-кампаниях")]
+          : []),
         `${translate("Описание")}: ${item.shortDescription || translate("Не указано")}`,
         `${translate("Рекомендация CISA")}: ${item.requiredAction || translate("Смотрите рекомендации производителя.")}`,
         "Источник: https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
@@ -1267,7 +1346,9 @@ function initializeNews() {
 
   async function loadNews() {
     refreshButton.disabled = true;
-    status.textContent = "Загружаем свежие записи CISA…";
+    isLoading = true;
+    newsErrorMessage = "";
+    status.textContent = translate("Загружаем свежие записи CISA…");
     status.classList.remove("is-error");
     try {
       let data;
@@ -1290,38 +1371,46 @@ function initializeNews() {
           }
         }
       }
+      visibleCount = pageSize;
+      latestNewsData = data;
       items = data.items;
+      ransomwareItems = Array.isArray(data.ransomwareItems)
+        ? data.ransomwareItems
+        : items.filter((item) => item.knownRansomwareCampaignUse === "Known");
       renderNews();
-      status.textContent = data.stale
-        ? `Не удалось обновить CISA; показаны ранее загруженные данные от ${new Intl.DateTimeFormat(getLocale(), {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        }).format(new Date(data.lastUpdated))}`
-        : data.lastUpdated
-        ? `Источник: каталог CISA · обновлено ${new Intl.DateTimeFormat(getLocale(), {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        }).format(new Date(data.lastUpdated))}`
-        : "Данные загружены из официального каталога CISA.";
     } catch (error) {
-      status.textContent = error instanceof TypeError
+      newsErrorMessage = error instanceof TypeError
         ? "Не удалось связаться с локальным сервером. Запустите server.ps1 и попробуйте снова."
         : error.message;
-      status.classList.add("is-error");
     } finally {
+      isLoading = false;
       refreshButton.disabled = false;
+      renderNewsStatus();
     }
   }
 
-  search.addEventListener("input", renderNews);
+  search.addEventListener("input", () => {
+    visibleCount = pageSize;
+    renderNews();
+  });
+  window.addEventListener("veyra:languagechange", () => {
+    renderNews();
+    renderNewsStatus();
+  });
   savedButton.addEventListener("click", () => {
     showingSaved = !showingSaved;
+    visibleCount = pageSize;
+    renderNews();
+  });
+  document.querySelectorAll("[data-news-filter]").forEach((button) => {
+    button.addEventListener("click", () => {
+      showingRansomware = button.dataset.newsFilter === "ransomware";
+      visibleCount = pageSize;
+      renderNews();
+    });
+  });
+  loadMoreButton.addEventListener("click", () => {
+    visibleCount += pageSize;
     renderNews();
   });
   exportSavedButton.addEventListener("click", exportSavedNews);
