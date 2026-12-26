@@ -1,4 +1,5 @@
 const LANGUAGE_STORAGE_KEY = "veyra-language-v1";
+const THEME_STORAGE_KEY = "veyra-theme-v1";
 
 const translations = [
   ["Язык сайта", "Site language", "网站语言"],
@@ -10,6 +11,10 @@ const translations = [
   ["Новости", "News", "安全资讯"],
   ["ИИ-ассистент", "AI assistant", "AI 助手"],
   ["Скоро", "Coming soon", "即将推出"],
+  ["Тёмная тема", "Dark theme", "深色主题"],
+  ["Светлая тема", "Light theme", "浅色主题"],
+  ["Переключить тему оформления", "Toggle color theme", "切换颜色主题"],
+  ["Тема не сохранена. Настройка действует до закрытия вкладки.", "Theme preference was not saved. It will last until this tab is closed.", "主题设置未能保存，关闭此标签页后将失效。"],
   ["Ваши данные — ваши", "Your data stays yours", "您的数据由您掌控"],
   ["Не просим пароли и не отправляем отметки на сервер.", "We never ask for passwords or send your checklist progress to a server.", "我们不会索要密码，也不会将清单进度发送到服务器。"],
   ["Новости — из официального каталога. Личные данные не нужны.", "News comes from the official catalog. No personal data is needed.", "资讯来自官方目录，无需提供个人信息。"],
@@ -20,6 +25,23 @@ const translations = [
   ["Хранится локально", "Stored locally", "仅在本地保存"],
   ["Всё работает", "All systems ready", "一切运行正常"],
   ["Учебные материалы", "Learning resources", "学习资料"],
+  ["3 коротких разбора", "3 short guides", "3 篇简短解析"],
+  ["ВАШ ПУТЬ ОБУЧЕНИЯ", "YOUR LEARNING PATH", "您的学习路径"],
+  ["Прогресс обучения", "Learning progress", "学习进度"],
+  ["0 из 3 тем изучено", "0 of 3 topics completed", "已完成 0/3 个主题"],
+  ["Закрепить знания в тренажёре", "Practice what you learned", "通过训练巩固知识"],
+  ["Отметить как пройдено", "Mark as completed", "标记为已完成"],
+  ["Пройдено", "Completed", "已完成"],
+  ["УЧЕБНЫЙ РАЗБОР · ЗАЩИТА ВХОДА", "LEARNING GUIDE · SIGN-IN SECURITY", "学习解析 · 登录安全"],
+  ["Второй фактор: дополнительный замок для аккаунта", "A second factor: an extra lock for your account", "第二重验证：为账户再加一道锁"],
+  ["Чем отличаются коды, приложения-аутентификаторы и ключи безопасности.", "Learn how codes, authenticator apps, and security keys differ.", "了解验证码、身份验证器应用和安全密钥的区别。"],
+  ["Если пароль украли или угадали, второй фактор помогает остановить вход. Он не заменяет уникальный пароль, но добавляет отдельную проверку.", "If your password is stolen or guessed, a second factor can help stop the sign-in. It does not replace a unique password; it adds another check.", "如果密码被盗或猜中，第二重验证可以阻止登录。它不能替代唯一密码，但能增加一道独立验证。"],
+  ["Включите MFA сначала для почты, менеджера паролей и финансовых аккаунтов.", "Enable MFA first for email, your password manager, and financial accounts.", "优先为邮箱、密码管理器和金融账户启用 MFA。"],
+  ["Приложение-аутентификатор или физический ключ обычно устойчивее к фишингу, чем SMS. Если доступен только SMS, это всё равно лучше, чем один пароль.", "An authenticator app or physical security key is generally more resistant to phishing than SMS. If SMS is the only option, it is still better than using a password alone.", "身份验证器应用或实体安全密钥通常比短信更能抵御网络钓鱼。如果只能使用短信，它仍然比只用密码更安全。"],
+  ["Сохраните резервные коды восстановления отдельно от телефона и никогда не сообщайте коды из запроса на вход.", "Store recovery codes separately from your phone, and never share codes from a sign-in request.", "将恢复码保存在手机之外的安全位置，切勿透露登录请求中的验证码。"],
+  ["Настраивайте второй фактор только в официальном приложении или на сайте сервиса.", "Set up a second factor only through the service's official app or website.", "仅通过服务的官方应用或网站设置第二重验证。"],
+  ["Не удалось прочитать прогресс обучения. Его можно отметить заново.", "Could not read saved learning progress. You can mark lessons again.", "无法读取已保存的学习进度。你可以重新标记课程。"],
+  ["Браузер не сохранил прогресс обучения.", "The browser could not save your learning progress.", "浏览器无法保存学习进度。"],
   ["Всё проходит локально", "Runs locally", "在本地运行"],
   ["Без паники, по шагам", "Stay calm. Follow the steps.", "保持冷静，按步骤操作"],
   ["Официальный источник", "Official source", "官方来源"],
@@ -426,6 +448,13 @@ function translateDynamic(value, targetLanguage) {
       : `${match[1]}/${match[2]} 条`;
   }
 
+  match = value.match(/^(\d+) из (\d+) тем изучено$/);
+  if (match) {
+    return targetLanguage === "en"
+      ? `${match[1]} of ${match[2]} topics completed`
+      : `已完成 ${match[1]}/${match[2]} 个主题`;
+  }
+
   match = value.match(/^(\d+) из (\d+) — ваш результат$/);
   if (match) {
     return targetLanguage === "en"
@@ -524,6 +553,7 @@ function applyLanguage() {
     metaDescription.content = translateValue(originalDescription, language);
   }
   translateTree(document.body);
+  window.dispatchEvent(new CustomEvent("veyra:languagechange", { detail: { language } }));
 }
 
 function showLanguageStorageNotice() {
@@ -543,6 +573,22 @@ function initializeLanguageSelector() {
   if (!topbar) {
     return;
   }
+
+  const themeButton = document.createElement("button");
+  themeButton.className = "theme-toggle";
+  themeButton.type = "button";
+  themeButton.setAttribute("aria-label", "Переключить тему оформления");
+  themeButton.addEventListener("click", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    applyTheme();
+    renderThemeButton();
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch (error) {
+      showThemeStorageNotice();
+    }
+  });
+  topbar.append(themeButton);
 
   const label = document.createElement("label");
   label.className = "language-switcher";
@@ -577,6 +623,56 @@ function initializeLanguageSelector() {
   topbar.append(label);
 }
 
+function renderThemeButton() {
+  const button = document.querySelector(".theme-toggle");
+  if (!button) {
+    return;
+  }
+
+  const label = theme === "dark" ? "Светлая тема" : "Тёмная тема";
+  const icon = theme === "dark"
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z" /></svg>';
+  button.innerHTML = `${icon}<span>${translateValue(label, language)}</span>`;
+  button.setAttribute("aria-label", translateValue("Переключить тему оформления", language));
+  button.setAttribute("title", translateValue("Переключить тему оформления", language));
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) {
+    themeColor.content = theme === "dark" ? "#11131a" : "#f6f7fb";
+  }
+  renderThemeButton();
+}
+
+function getStoredTheme() {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
+  } catch (error) {
+    return "light";
+  }
+}
+
+function showThemeStorageNotice() {
+  const toast = document.querySelector("#storage-toast");
+  if (!toast) {
+    return;
+  }
+
+  toast.textContent = translateValue(
+    "Тема не сохранена. Настройка действует до закрытия вкладки.",
+    language,
+  );
+  toast.classList.add("is-visible");
+  window.setTimeout(() => toast.classList.remove("is-visible"), 5000);
+}
+
+let theme = getStoredTheme();
+window.addEventListener("veyra:languagechange", renderThemeButton);
+applyTheme();
 language = getStoredLanguage();
 initializeLanguageSelector();
 applyLanguage();

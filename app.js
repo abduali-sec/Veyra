@@ -8,6 +8,8 @@ const VEYRA_STORAGE_KEYS = [
   RESPONSE_STORAGE_KEY,
   NEWS_SAVED_KEY,
   "veyra-language-v1",
+  "veyra-theme-v1",
+  "veyra-learning-progress-v1",
 ];
 const CHECKLIST_TOTAL = 5;
 const CHECKLIST_GUIDANCE = {
@@ -232,6 +234,58 @@ function initializePrivacyControls() {
 
     window.location.reload();
   });
+}
+
+function initializeLearningProgress() {
+  const buttons = [...document.querySelectorAll("[data-learning-toggle]")];
+  const count = document.querySelector("#learning-progress-count");
+  const progressTrack = document.querySelector("#learning-progress-track");
+  const progressFill = document.querySelector("#learning-progress-fill");
+  if (buttons.length === 0 || !count || !progressTrack || !progressFill) {
+    return;
+  }
+
+  const storageKey = "veyra-learning-progress-v1";
+  let completedLessons = Object.create(null);
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(storageKey) || "{}");
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+      throw new TypeError("Saved learning progress is invalid");
+    }
+    completedLessons = stored;
+  } catch (error) {
+    showStorageNotice("Не удалось прочитать прогресс обучения. Его можно отметить заново.");
+  }
+
+  function renderProgress() {
+    const completed = buttons.filter((button) => completedLessons[button.dataset.learningToggle] === true).length;
+    const percent = Math.round((completed / buttons.length) * 100);
+    count.textContent = `${completed} из ${buttons.length} тем изучено`;
+    progressTrack.setAttribute("aria-valuenow", String(completed));
+    progressFill.style.width = `${percent}%`;
+    buttons.forEach((button) => {
+      const isComplete = completedLessons[button.dataset.learningToggle] === true;
+      button.setAttribute("aria-pressed", String(isComplete));
+      button.textContent = isComplete ? "Пройдено" : "Отметить как пройдено";
+    });
+  }
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const lessonId = button.dataset.learningToggle;
+      const previous = completedLessons[lessonId] === true;
+      completedLessons[lessonId] = !previous;
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(completedLessons));
+      } catch (error) {
+        completedLessons[lessonId] = previous;
+        showStorageNotice("Браузер не сохранил прогресс обучения.");
+      }
+      renderProgress();
+    });
+  });
+
+  renderProgress();
 }
 
 function initializePractice() {
@@ -901,6 +955,7 @@ updateProgress();
 updateChecklistTools();
 showToday();
 initializePrivacyControls();
+initializeLearningProgress();
 initializePractice();
 initializeResponseGuide();
 initializeNews();
