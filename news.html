@@ -32,10 +32,20 @@
           <section class="welcome-row"><div><p class="eyebrow"><span class="eyebrow-line"></span> ВАЖНОЕ ИЗ ПЕРВОИСТОЧНИКА</p><h1>Новости безопасности<span class="heading-dot">.</span></h1><p class="welcome-subtitle">Новые записи каталога CISA об уязвимостях, которые уже замечены в реальных атаках.</p></div><a class="text-link" href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">Открыть каталог CISA <span aria-hidden="true">↗</span></a></section>
           <section data-news aria-labelledby="news-heading">
             <div class="news-toolbar"><div><div class="heading-overline"><span class="tiny-star">✳</span> CISA · КАТАЛОГ KEV</div><h2 id="news-heading">Последние добавления</h2><p class="news-caption">Каталог подтверждает эксплуатацию уязвимости. Это не означает, что затронуты ваши устройства.</p></div><button class="export-button" id="refresh-news" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3" /></svg>Обновить</button></div>
-            <div class="news-controls"><label class="news-search-label" for="news-search">Найти продукт или CVE</label><input id="news-search" type="search" placeholder="Например, CVE-2026 или название продукта" autocomplete="off" /><button class="news-toggle-button" id="toggle-saved-news" type="button" aria-pressed="false">Сохранённые <span id="saved-news-count">0</span></button><span class="news-result-count" id="news-result-count"></span></div>
+            <div class="news-controls">
+              <label class="news-search-label" for="news-search">Найти продукт или CVE</label>
+              <input id="news-search" type="search" placeholder="Например, CVE-2026 или название продукта" autocomplete="off" />
+              <div class="news-filter-group" role="group" aria-label="Фильтр новостей">
+                <button class="news-filter-button is-active" data-news-filter="all" type="button" aria-pressed="true">Все записи</button>
+                <button class="news-filter-button" data-news-filter="ransomware" type="button" aria-pressed="false">Связаны с ransomware</button>
+              </div>
+              <button class="news-toggle-button" id="toggle-saved-news" type="button" aria-pressed="false">Сохранённые <span id="saved-news-count">0</span></button>
+              <span class="news-result-count" id="news-result-count"></span>
+            </div>
             <div class="news-saved-actions" id="saved-news-actions" role="group" aria-label="Управление сохранёнными новостями" hidden><button class="export-button" id="export-saved-news" type="button">Скачать список</button><button class="news-clear-button" id="clear-saved-news" type="button">Очистить список</button></div>
             <p class="news-status" id="news-status" role="status" aria-live="polite">Загружаем свежие записи CISA…</p>
             <div class="news-grid" id="news-results"></div>
+            <button class="news-load-more" id="news-load-more" type="button" hidden>Показать ещё</button>
             <p class="news-empty" id="news-empty" hidden>По вашему запросу ничего не найдено.</p>
           </section>
           <section class="news-source-note"><span class="lab-note-icon" aria-hidden="true">i</span><p>Источник данных — <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">официальный каталог CISA KEV</a>. Записи относятся преимущественно к программам и устройствам организаций. Если продукт вам незнаком, не устанавливайте ничего по новости; обновляйте программы через встроенную функцию или официальный сайт производителя. Описания публикуются CISA на английском.</p></section>
