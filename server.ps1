@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $env:GEMINI_API_KEY = $null
 
@@ -65,6 +65,27 @@ function Send-Json {
   Send-Response -Response $Response -StatusCode $StatusCode -ContentType "application/json; charset=utf-8" -Body $json
 }
 
+function Convert-CisaVulnerability {
+  param([Parameter(Mandatory = $true)][object]$Vulnerability)
+
+  $ransomwareUse = if ($Vulnerability.knownRansomwareCampaignUse -eq "Known") {
+    "Known"
+  } else {
+    "Unknown"
+  }
+
+  return [ordered]@{
+    cveID = [string]$Vulnerability.cveID
+    vendorProject = [string]$Vulnerability.vendorProject
+    product = [string]$Vulnerability.product
+    vulnerabilityName = [string]$Vulnerability.vulnerabilityName
+    dateAdded = [string]$Vulnerability.dateAdded
+    shortDescription = [string]$Vulnerability.shortDescription
+    requiredAction = [string]$Vulnerability.requiredAction
+    knownRansomwareCampaignUse = $ransomwareUse
+  }
+}
+
 function Get-NewsResponse {
   if ($null -ne $script:newsCache -and ([DateTime]::UtcNow - $script:newsCacheTime).TotalMinutes -lt 15) {
     return $script:newsCache
@@ -76,20 +97,18 @@ function Get-NewsResponse {
       throw "CISA response did not contain vulnerabilities."
     }
 
-    $items = @($feed.vulnerabilities | Sort-Object -Property dateAdded -Descending | Select-Object -First 40 | ForEach-Object {
-      [ordered]@{
-        cveID = [string]$_.cveID
-        vendorProject = [string]$_.vendorProject
-        product = [string]$_.product
-        vulnerabilityName = [string]$_.vulnerabilityName
-        dateAdded = [string]$_.dateAdded
-        shortDescription = [string]$_.shortDescription
-        requiredAction = [string]$_.requiredAction
-      }
-    })
+    $items = @($feed.vulnerabilities |
+      Sort-Object -Property dateAdded -Descending |
+      Select-Object -First 40 |
+      ForEach-Object { Convert-CisaVulnerability $_ })
+    $ransomwareItems = @($feed.vulnerabilities |
+      Where-Object { $_.knownRansomwareCampaignUse -eq "Known" } |
+      Sort-Object -Property dateAdded -Descending |
+      ForEach-Object { Convert-CisaVulnerability $_ })
 
     $script:newsCache = @{
       items = $items
+      ransomwareItems = $ransomwareItems
       lastUpdated = [DateTime]::UtcNow.ToString("o")
       stale = $false
     }
@@ -99,6 +118,7 @@ function Get-NewsResponse {
     if ($null -ne $script:newsCache) {
       $staleCopy = @{
         items = $script:newsCache.items
+        ransomwareItems = $script:newsCache.ransomwareItems
         lastUpdated = $script:newsCache.lastUpdated
         stale = $true
       }
